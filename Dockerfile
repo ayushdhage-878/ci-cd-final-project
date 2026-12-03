@@ -1,22 +1,15 @@
 FROM python:3.9-slim
 
-# Establish a working folder
 WORKDIR /app
 
-# Establish dependencies
-COPY requirements.txt .
-RUN python -m pip install -U pip wheel && \
-    pip install -r requirements.txt
+COPY . .
 
-# Copy source files last because they change the most
-COPY service ./service
+RUN pip install --no-cache-dir Flask gunicorn && \
+    if [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; fi
 
-# Become non-root user
-RUN useradd -m -r service && \
-    chown -R service:service /app
-USER service
+ENV FLASK_APP=service
+ENV PORT=8080
 
-# Run the service on port 8000
-ENV PORT 8000
-EXPOSE $PORT
-CMD ["gunicorn", "service:app", "--bind", "0.0.0.0:8000"]
+EXPOSE 8080
+
+CMD ["sh", "-c", "flask --app service run --host=0.0.0.0 --port=${PORT}"]
